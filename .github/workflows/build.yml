@@ -1,0 +1,26 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack zip (телефоннан жүктеу үшін)
+        run: if [ -f amvisual.zip ]; then unzip -o amvisual.zip -x '.github/*'; fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: current
+      - run: gradle build --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: amvisual-jar
+          path: build/libs/amvisual-1.0.0.jar
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: amvisual-sources
+          path: build/libs/amvisual-1.0.0-sources.jar
