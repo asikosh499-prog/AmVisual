@@ -5,8 +5,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unpack zip (телефоннан жүктеу үшін)
-        run: if [ -f amvisual.zip ]; then unzip -o amvisual.zip -x '.github/*'; fi
+      - name: Find project
+        run: |
+          ls -la
+          for z in *.zip; do
+            if [ -f "$z" ]; then unzip -o "$z" -d unpacked; fi
+          done
+          F=$(find . -name settings.gradle | head -n 1)
+          if [ -z "$F" ]; then
+            echo "::error::amvisual.zip is missing. Upload it to the repository."
+            exit 1
+          fi
+          echo "PROJECT=$(dirname "$F")" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -14,13 +24,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: current
-      - run: gradle build --stacktrace
+      - run: gradle -p "$PROJECT" build --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: amvisual-jar
-          path: build/libs/amvisual-1.0.0.jar
+          path: '**/build/libs/amvisual-1.0.0.jar'
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: amvisual-sources
-          path: build/libs/amvisual-1.0.0-sources.jar
+          path: '**/build/libs/amvisual-1.0.0-sources.jar'
